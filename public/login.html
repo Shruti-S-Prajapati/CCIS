@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>CCIS Login / Signup</title>
+    <style>
+        body { font-family: Arial; background: #eef2f7; padding: 40px; }
+        .box {
+            width: 380px; margin: auto; padding: 25px;
+            background: white; border-radius: 10px;
+            box-shadow: 0 0 12px rgba(0,0,0,0.15);
+        }
+        h2 { text-align: center; color: #1a2b5f; }
+        input, select {
+            width: 100%; padding: 10px; margin-top: 8px;
+            border-radius: 5px; border: 1px solid #ccc;
+        }
+        button {
+            width: 100%; padding: 12px; margin-top: 12px;
+            background: #1a2b5f; color: white;
+            border: none; border-radius: 5px; cursor: pointer;
+        }
+        button:hover { background: #233773; }
+        .toggle-btn { background: #ffc107; color: black; }
+        #signupBox { display: none; }
+        p { text-align: center; color: red; }
+        label { font-size: 14px; color: #333; }
+    </style>
+</head>
+
+<body>
+
+<!-- LOGIN BOX -->
+<div class="box" id="loginBox">
+    <h2>CCIS Login</h2>
+
+    <label>Viewer Login (Aadhaar + Password)</label>
+    <input id="aadhaar_login" placeholder="Aadhaar (Viewer Only)">
+
+    <label>OR Admin / Police Login</label>
+    <input id="username" placeholder="Username (Admin/Police)">
+
+    <input id="password" type="password" placeholder="Password">
+
+    <button onclick="login()">Login</button>
+    <button class="toggle-btn" onclick="showSignup()">New User? Sign Up</button>
+
+    <p id="login_msg"></p>
+</div>
+
+<!-- SIGNUP BOX -->
+<div class="box" id="signupBox">
+    <h2>Viewer Signup</h2>
+
+    <label>Aadhaar (Demo Only)</label>
+    <input id="aadhaar_signup" maxlength="12">
+
+    <label>Full Name</label>
+    <input id="full_name">
+
+    <label>Age</label>
+    <input id="age" type="number">
+
+    <label>Gender</label>
+    <select id="gender">
+        <option value="">Select</option>
+        <option>Male</option>
+        <option>Female</option>
+        <option>Other</option>
+    </select>
+
+    <label>Address</label>
+    <input id="address">
+
+    <label>Create Password</label>
+    <input id="signup_password" type="password">
+
+    <button onclick="signup()">Create Account</button>
+    <button class="toggle-btn" onclick="showLogin()">Back to Login</button>
+
+    <p id="signup_msg"></p>
+</div>
+
+<script>
+localStorage.clear();
+
+function showSignup() {
+    document.getElementById("loginBox").style.display = "none";
+    document.getElementById("signupBox").style.display = "block";
+}
+function showLogin() {
+    document.getElementById("signupBox").style.display = "none";
+    document.getElementById("loginBox").style.display = "block";
+}
+
+/* SIGNUP */
+function signup() {
+    fetch("/signup", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            aadhaar_demo: document.getElementById("aadhaar_signup").value,
+            password: document.getElementById("signup_password").value,
+            full_name: document.getElementById("full_name").value,
+            age: document.getElementById("age").value,
+            gender: document.getElementById("gender").value,
+            address: document.getElementById("address").value
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            document.getElementById("signup_msg").style.color = "green";
+            document.getElementById("signup_msg").innerText = "Account created!";
+        } else {
+            document.getElementById("signup_msg").innerText = data.error;
+        }
+    });
+}
+
+/* LOGIN */
+function login() {
+    fetch("/login", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            aadhaar_demo: document.getElementById("aadhaar_login").value,
+            username: document.getElementById("username").value,
+            password: document.getElementById("password").value
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (!data.success) {
+            document.getElementById("login_msg").innerText = "Invalid credentials";
+            return;
+        }
+
+        localStorage.setItem("role", data.role);
+
+        if (data.role === "viewer") {
+            localStorage.setItem("person_id", data.person_id);
+            window.location = "viewer_dashboard.html";
+        } else if (data.role === "police") {
+            window.location = "police_dashboard.html";
+        } else if (data.role === "admin") {
+            window.location = "admin_dashboard.html";
+        }
+    });
+}
+</script>
+
+</body>
+</html>

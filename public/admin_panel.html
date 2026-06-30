@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Admin Panel - CCIS</title>
+
+  <style>
+    body { font-family: Arial; background:#f2f6fb; padding:18px; }
+    h1 { text-align:center; color:#1a2b5f; margin-bottom:20px }
+
+    #searchInput {
+      width: 60%;
+      padding:10px;
+      font-size:16px;
+      border:2px solid #1a2b5f;
+      border-radius:8px;
+      margin: 0 auto 18px;
+      display:block;
+    }
+
+    table {
+      width:100%;
+      border-collapse:collapse;
+      background:white;
+      border-radius:8px;
+      overflow:hidden;
+    }
+    th, td {
+      padding:10px;
+      border:1px solid #ccc;
+      text-align:center;
+      vertical-align: top;
+    }
+    th {
+      background:#1a2b5f;
+      color:white;
+    }
+    tr:nth-child(even) {
+      background:#f0f4fb;
+    }
+
+    .crime-box {
+      display:none;
+      margin-top:8px;
+      padding:8px;
+      background:#eef2ff;
+      border-radius:8px;
+    }
+
+    .crime-item {
+      padding:6px;
+      background:white;
+      margin-bottom:8px;
+      border-radius:6px;
+      box-shadow:0 1px 4px rgba(0,0,0,0.1);
+      text-align:left;
+    }
+
+    .nav { text-align:center; margin-top:18px; }
+    .btn {
+      background:#1a2b5f;
+      color:#fff;
+      padding:10px 14px;
+      border-radius:8px;
+      border:none;
+      cursor:pointer;
+      margin:6px;
+    }
+
+    .show-btn {
+      background:#1a2b5f;
+      color:#fff;
+      padding:6px 10px;
+      border:none;
+      border-radius:6px;
+      cursor:pointer;
+    }
+  </style>
+</head>
+
+<body onload="fetchRecords()">
+
+<h1>Admin Panel</h1>
+
+<input type="text" id="searchInput" placeholder="Search by name, Aadhaar, city, crime type..." onkeyup="fetchRecords()">
+
+<table>
+  <thead>
+    <tr>
+      <th>Person ID</th>
+      <th>Name</th>
+      <th>Aadhaar</th>
+      <th>Age</th>
+      <th>Gender</th>
+      <th>City</th>
+      <th>Total Score</th>
+      <th>All Crimes</th>
+    </tr>
+  </thead>
+  <tbody id="recordsBody"></tbody>
+</table>
+
+<div class="nav">
+  <button class="btn" onclick="location.href='add_person.html'">Add Person</button>
+  <button class="btn" onclick="location.href='add_crime.html'">Add Crime</button>
+  <button class="btn" onclick="location.href='admin_dashboard.html'">Back to Dashboard</button>
+  <button class="btn" onclick="logout()">Logout</button>
+</div>
+
+<script>
+function logout(){ 
+  localStorage.clear(); 
+  location='login.html'; 
+}
+
+function toggle(id){
+  let box = document.getElementById("crimeBox-" + id);
+  box.style.display = box.style.display === "none" ? "block" : "none";
+}
+
+function fetchRecords(){
+  const q = document.getElementById("searchInput").value;
+
+  fetch(`/admin/records?search=${q}`)
+    .then(r=>r.json())
+    .then(rows=>{
+      let html = "";
+
+      rows.forEach(r=>{
+        let crimesHTML = "";
+
+        if (r.crimes.length === 0) {
+          crimesHTML = "<em>No crimes</em>";
+        } else {
+          crimesHTML = `
+            <button class="show-btn" onclick="toggle(${r.person_id})">
+              Show Crimes (${r.crimes.length})
+            </button>
+
+            <div id="crimeBox-${r.person_id}" class="crime-box">
+              ${r.crimes.map(c => `
+                <div class="crime-item">
+                  <b>${c.crime_type}</b><br>
+                  Severity: ${c.severity_level}<br>
+                  Date: ${c.crime_date}
+                </div>
+              `).join("")}
+            </div>
+          `;
+        }
+
+        html += `
+          <tr>
+            <td>${r.person_id}</td>
+            <td>${r.full_name}</td>
+            <td>${r.aadhaar_demo}</td>
+            <td>${r.age}</td>
+            <td>${r.gender}</td>
+            <td>${r.city}</td>
+            <td><b>${r.total_score}</b></td>
+            <td>${crimesHTML}</td>
+          </tr>`;
+      });
+
+      document.getElementById("recordsBody").innerHTML = html;
+    });
+}
+</script>
+
+</body>
+</html>

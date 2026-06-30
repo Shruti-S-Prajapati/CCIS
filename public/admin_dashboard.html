@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Admin Dashboard - CCIS</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    body{font-family:Arial;background:#f2f6fb;padding:18px}
+    h1{color:#1a2b5f;text-align:center}
+
+    .cards{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin-bottom:18px}
+    .card{
+      background:#fff;padding:18px;border-radius:10px;
+      box-shadow:0 2px 8px rgba(0,0,0,0.08);
+      width:260px;text-align:center
+    }
+    .card h3{margin:0;color:#1a2b5f}
+    .card p{font-size:22px;font-weight:700;margin-top:8px}
+
+    .charts{display:flex;gap:20px;justify-content:center;flex-wrap:wrap}
+    .chart-box{
+      background:#fff;padding:14px;border-radius:10px;
+      box-shadow:0 2px 8px rgba(0,0,0,0.06)
+    }
+
+    canvas{display:block}
+
+    .nav{ text-align:center; margin-top:16px }
+    .btn{
+      background:#1a2b5f;color:#fff;
+      padding:10px 14px;border-radius:8px;
+      border:none;cursor:pointer;margin:6px
+    }
+  </style>
+</head>
+
+<body onload="loadAnalytics()">
+
+  <h1>Admin Dashboard — CCIS</h1>
+
+  <div class="cards">
+    <div class="card">
+      <h3>This Month Crimes</h3>
+      <p id="monthCount">0</p>
+    </div>
+    <div class="card">
+      <h3>Top Crime</h3>
+      <p id="topCrime">-</p>
+    </div>
+    <div class="card">
+      <h3>Top City</h3>
+      <p id="topCity">-</p>
+    </div>
+  </div>
+
+  <div class="charts">
+    <!-- Donut -->
+    <div class="chart-box" style="width:420px">
+      <h4 style="margin:6px 0 8px 0;color:#1a2b5f">Crime Distribution (Donut)</h4>
+      <canvas id="donut" width="400" height="340"></canvas>
+    </div>
+
+    <!-- Bar & Line -->
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="chart-box" style="width:520px">
+        <h4 style="margin:6px 0 8px 0;color:#1a2b5f">Crimes Per City (Bar)</h4>
+        <canvas id="bar" width="520" height="300"></canvas>
+      </div>
+
+
+      <div class="chart-box" style="width:520px">
+        <h4 style="margin:6px 0 8px 0;color:#1a2b5f">Crimes Over Last 12 Months (Line)</h4>
+        <canvas id="line" width="520" height="240"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ⭐ BUTTONS (Updated) -->
+  <div class="nav">
+      <button class="btn" onclick="location.href='admin_panel.html'">Admin Panel</button>
+      <button class="btn" onclick="logout()">Logout</button>
+  </div>
+
+<script>
+function logout(){ 
+  localStorage.clear(); 
+  location='login.html'; 
+}
+
+function loadAnalytics(){
+  if(localStorage.getItem('role')!=='admin'){ 
+    location='login.html'; 
+    return; 
+  }
+
+  // Month count
+  fetch('/admin/analytics/total-crimes-month')
+    .then(r=>r.json())
+    .then(d=>{
+      document.getElementById('monthCount').innerText = d.total || 0;
+    });
+
+  // Common crime
+  fetch('/admin/analytics/common-crime')
+    .then(r=>r.json())
+    .then(d=>{
+      document.getElementById('topCrime').innerText = d.crime_type || 'No Data';
+    });
+
+  // Top city
+  fetch('/admin/analytics/top-city')
+    .then(r=>r.json())
+    .then(d=>{
+      document.getElementById('topCity').innerText = d.city || 'No Data';
+    });
+
+  // Donut chart
+  fetch('/admin/analytics/crime-distribution')
+    .then(r=>r.json())
+    .then(rows=>{
+      const labels = rows.map(r=>r.category);
+      const values = rows.map(r=>r.count);
+      const colors = [
+        '#1a73e8','#34a853','#fbbc04','#ea4335',
+        '#8e24aa','#ff7043','#009688','#c0ca33'
+      ];
+      new Chart(document.getElementById('donut'), {
+        type:'doughnut',
+        data:{ labels, datasets:[{ data: values, backgroundColor: colors.slice(0,labels.length) }] }
+      });
+    });
+
+  // Bar chart
+  fetch('/admin/analytics/crimes-per-city')
+    .then(r=>r.json())
+    .then(rows=>{
+      const labels = rows.map(r=>r.city);
+      const values = rows.map(r=>r.count);
+      new Chart(document.getElementById('bar'), {
+        type:'bar',
+        data:{ labels, datasets:[{ label:'Crimes', data: values }] }
+      });
+    });
+
+  // Line (last 12 months)
+  fetch('/admin/analytics/crimes-by-month').then(r=>r.json()).then(rows=>{
+    // ensure rows for months; build map for months in last 12 months
+    function last12Months(){
+      const arr=[]; const d=new Date();
+      for(let i=11;i>=0;--i){
+        const dt=new Date(d.getFullYear(), d.getMonth()-i, 1);
+        const y=dt.getFullYear(), m=(dt.getMonth()+1);
+        arr.push(`${y}-${m.toString().padStart(2,'0')}`);
+      }
+      return arr;
+    }
+    const months = last12Months();
+    const map = {};
+    rows.forEach(r=> map[r.month]=r.count);
+    const values = months.map(m => map[m] ? map[m] : 0);
+    const ctx = document.getElementById('line').getContext('2d');
+    new Chart(ctx, {
+      type:'line',
+      data:{ labels: months, datasets:[{ label:'Crimes', data: values, fill:false, borderColor:'#e91e63' }]},
+      options:{ responsive:false, maintainAspectRatio:false, scales:{ y:{ beginAtZero:true } } }
+    });
+  });
+
+}
+</script>
+
+</body>
+</html>

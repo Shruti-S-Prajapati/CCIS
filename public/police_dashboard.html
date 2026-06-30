@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Police Dashboard - CCIS</title>
+    <style>
+        body { font-family: Arial; background:#eef2f7; padding: 30px; text-align:center; }
+        h2 { color:#1a2b5f; }
+
+        .card {
+            width: 320px;
+            padding: 20px;
+            margin: 15px auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            cursor: pointer;
+            font-size: 18px;
+        }
+        .card:hover { background:#e8eefc; }
+    </style>
+</head>
+
+<body onload="protectPage()">
+    <h2>Police Dashboard</h2>
+
+    <div class="card" onclick="window.location='add_crime.html'">
+        ➤ Add Crime Entry
+    </div>
+
+    <div class="card" onclick="window.location='view_score.html'">
+        ➤ View Criminal Score
+    </div>
+
+    <div class="card" onclick="logout()">
+        ➤ Logout
+    </div>
+
+
+<script>
+function protectPage() {
+    if (localStorage.getItem("role") !== "police") {
+        window.location = "login.html";
+    }
+}
+
+function logout() {
+    localStorage.clear();
+    window.location = "login.html";
+}
+</script>
+
+</body>
+</html>

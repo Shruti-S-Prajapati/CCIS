@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>CCIS – Admin Records</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: #eef2f7;
+            padding: 20px;
+        }
+
+        h2 {
+            text-align: center;
+            color: #1a2b5f;
+        }
+
+        .search-box {
+            width: 400px;
+            margin: 20px auto;
+            text-align: center;
+        }
+
+        input {
+            width: 90%;
+            padding: 10px;
+            border: 1px solid #aaa;
+            border-radius: 8px;
+        }
+
+        table {
+            margin: 30px auto;
+            width: 95%;
+            background: white;
+            border-collapse: collapse;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+            text-align: center;
+        }
+
+        th {
+            background: #1a2b5f;
+            color: white;
+        }
+
+        tr:hover {
+            background: #f5f7ff;
+        }
+
+        .back-btn {
+            margin: 20px;
+            padding: 10px 20px;
+            background: white;
+            border: 1px solid #1a2b5f;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        .back-btn:hover { background: #e8eefc; }
+    </style>
+</head>
+
+<body>
+
+<h2>Admin – Complete Person & Crime Log</h2>
+
+<button class="back-btn" onclick="window.location='admin_dashboard.html'">⮜ Back to Dashboard</button>
+
+<div class="search-box">
+    <input type="text" id="searchInput" placeholder="Search by Name or Aadhaar..." onkeyup="filterTable()">
+</div>
+
+<table id="recordsTable">
+    <thead>
+        <tr>
+            <th>Person ID</th>
+            <th>Name</th>
+            <th>Aadhaar (Demo)</th>
+            <th>City</th>
+            <th>Crime Type</th>
+            <th>Severity</th>
+            <th>Date</th>
+        </tr>
+    </thead>
+    <tbody id="recordsBody"></tbody>
+</table>
+
+<script>
+function loadRecords() {
+    fetch("/admin/records")
+        .then(res => res.json())
+        .then(data => {
+            let rows = "";
+            data.forEach(row => {
+                rows += `
+                    <tr>
+                        <td>${row.person_id}</td>
+                        <td>${row.full_name}</td>
+                        <td>${row.aadhaar_demo}</td>
+                        <td>${row.city}</td>
+                        <td>${row.crime_type || "-"}</td>
+                        <td>${row.severity_level || "-"}</td>
+                        <td>${row.crime_date || "-"}</td>
+                    </tr>
+                `;
+            });
+            document.getElementById("recordsBody").innerHTML = rows;
+        });
+}
+
+function filterTable() {
+    const filter = document.getElementById("searchInput").value.toLowerCase();
+    const rows = document.querySelectorAll("#recordsTable tbody tr");
+
+    rows.forEach(r => {
+        const text = r.innerText.toLowerCase();
+        r.style.display = text.includes(filter) ? "" : "none";
+    });
+}
+
+loadRecords();
+</script>
+
+</body>
+</html>

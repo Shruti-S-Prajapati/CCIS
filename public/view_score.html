@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>CCIS – My Criminal Record</title>
+
+<style>
+    body {
+        margin: 0;
+        font-family: "Segoe UI", Arial, sans-serif;
+        background: #eef2f7;
+    }
+
+    .header {
+        background: #1a2b5f;
+        color: white;
+        padding: 14px;
+        text-align: center;
+        font-size: 22px;
+        font-weight: bold;
+        border-bottom: 4px solid #ffc107;
+    }
+
+    .page {
+        display: flex;
+        width: 90%;
+        margin: 30px auto;
+        gap: 25px;
+    }
+
+    .box {
+        width: 50%;
+        background: white;
+        padding: 25px;
+        border-radius: 10px;
+        box-shadow: 0 0 12px rgba(0,0,0,0.1);
+    }
+
+    h3 { color:#1a2b5f; }
+
+    /* Table */
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 18px;
+        font-size: 14px;
+    }
+    th {
+        background: #1a2b5f;
+        color: white;
+        padding: 8px;
+    }
+    td {
+        background: #f9faff;
+        border: 1px solid #cdd7e5;
+        padding: 8px;
+    }
+
+    #scoreValue {
+        font-size: 30px;
+        text-align: center;
+        font-weight: bold;
+        margin-top: 10px;
+        color: #1a2b5f;
+    }
+
+    .clean-alert {
+        color: green;
+        font-weight: bold;
+        background: #e9fbe7;
+        padding: 10px;
+        border-radius: 6px;
+        border-left: 4px solid green;
+        margin-top: 10px;
+    }
+
+    .needle-center { fill: black; }
+</style>
+</head>
+
+<body onload="loadMyScore()">
+
+<div class="header">Criminal Credit Information System (CCIS)</div>
+
+<div class="page">
+
+    <!-- LEFT SIDE: Gauge -->
+    <div class="box">
+        <h3>Criminal Score</h3>
+
+        <svg id="gauge" width="300" height="170" style="display:block;margin:auto;">
+            <defs>
+                <linearGradient id="gaugeGradient" x1="0%" y1="100%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#1ad31a" />
+                    <stop offset="40%" stop-color="#ffeb3b" />
+                    <stop offset="70%" stop-color="#ff9800" />
+                    <stop offset="100%" stop-color="#d32f2f" />
+                </linearGradient>
+            </defs>
+
+            <path d="M 20 150 A 130 130 0 0 1 280 150"
+                  stroke="url(#gaugeGradient)"
+                  stroke-width="25"
+                  fill="none"
+                  stroke-linecap="round" />
+
+            <line id="needle" x1="150" y1="150" x2="150" y2="60"
+                  stroke="black" stroke-width="4"
+                  transform="rotate(-90 150 150)" />
+
+            <circle cx="150" cy="150" r="6" class="needle-center" />
+        </svg>
+
+        <div id="scoreValue"></div>
+    </div>
+
+    <!-- RIGHT SIDE: Crime Table -->
+    <div class="box">
+        <h3>Crime History</h3>
+
+        <div id="profile"></div>
+        <div id="crimeTable"></div>
+    </div>
+
+</div>
+
+<script>
+function loadMyScore() {
+    if (localStorage.getItem("role") !== "viewer") {
+        window.location = "login.html";
+        return;
+    }
+
+    const id = localStorage.getItem("person_id");
+
+    fetch("/score/" + id)
+        .then(res => res.json())
+        .then(data => {
+            if (!data.full_name) {
+                document.getElementById("profile").innerHTML =
+                    "<p style='color:red;'>No record found.</p>";
+                return;
+            }
+
+            let score = Number(data.criminal_score);
+            if (score < 0) score = 0;
+            if (score > 900) score = 900;
+
+            let angle = (score / 900) * 180 - 90;
+            document.getElementById("needle")
+                .setAttribute("transform", "rotate(" + angle + " 150 150)");
+
+            document.getElementById("scoreValue").innerText =
+                score;
+
+            if (data.total_crimes == 0) {
+                document.getElementById("profile").innerHTML = `
+                    <h3>${data.full_name}</h3>
+                    <div class='clean-alert'>No criminal record found</div>
+                `;
+                document.getElementById("crimeTable").innerHTML = "";
+                return;
+            }
+
+            document.getElementById("profile").innerHTML = `
+                <b>Name:</b> ${data.full_name}<br>
+                <b>Total Crimes:</b> ${data.total_crimes}<br>
+                <b>Avg Severity:</b> ${data.avg_severity}<br>
+            `;
+
+            fetch("/crimes/" + id)
+                .then(res => res.json())
+                .then(crimes => {
+                    let table = `
+                        <table>
+                            <tr>
+                                <th>Crime</th>
+                                <th>Severity</th>
+                                <th>Date</th>
+                                <th>Description</th>
+                            </tr>
+                    `;
+
+                    crimes.forEach(c => {
+                        table += `
+                            <tr>
+                                <td>${c.crime_type}</td>
+                                <td>${c.severity_level}</td>
+                                <td>${c.crime_date}</td>
+                                <td>${c.description}</td>
+                            </tr>
+                        `;
+                    });
+
+                    table += "</table>";
+                    document.getElementById("crimeTable").innerHTML = table;
+                });
+        });
+}
+</script>
+
+</body>
+</html>

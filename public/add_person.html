@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Add Person - CCIS</title>
+    <style>
+        body { font-family: Arial; background:#f5f5f5; padding: 30px; }
+        .box {
+            width: 400px; margin:auto; padding:20px; background:white;
+            border-radius:10px; box-shadow:0 0 10px rgba(0,0,0,0.1);
+        }
+        input, select {
+            width:100%; padding:10px; margin-bottom:10px;
+            border-radius:5px; border:1px solid #ccc;
+        }
+        button {
+            width:100%; padding:10px; background:#2a3d66;
+            color:white; border:none; border-radius:5px;
+            cursor:pointer;
+        }
+    </style>
+</head>
+
+<body>
+    <h2>Add Person</h2>
+
+    <div class="box">
+        <input id="full_name" placeholder="Full Name">
+        <input id="age" type="number" placeholder="Age">
+        
+        <select id="gender">
+            <option value="">Select Gender</option>
+            <option>Male</option>
+            <option>Female</option>
+            <option>Other</option>
+        </select>
+
+        <input id="aadhaar_demo" placeholder="Aadhaar (demo)">
+        <input id="address" placeholder="Address">
+
+        <button onclick="savePerson()">Save</button>
+
+        <p id="msg"></p>
+    </div>
+
+<script>
+function savePerson() {
+    fetch("/add-person", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            full_name: document.getElementById("full_name").value,
+            age: document.getElementById("age").value,
+            gender: document.getElementById("gender").value,
+            aadhaar_demo: document.getElementById("aadhaar_demo").value,
+            address: document.getElementById("address").value,
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            document.getElementById("msg").innerText = "Person added successfully!";
+        } else {
+            document.getElementById("msg").innerText = "Error adding person.";
+        }
+    });
+}
+</script>
+
+</body>
+</html>

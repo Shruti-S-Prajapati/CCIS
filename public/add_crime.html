@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Add Crime - CCIS</title>
+    <style>
+        body { font-family: Arial; background:#f5f5f5; padding: 30px; }
+        .box {
+            width: 400px; margin:auto; padding:20px; background:white;
+            border-radius:10px; box-shadow:0 0 10px rgba(0,0,0,0.1);
+        }
+        input, textarea {
+            width:100%; padding:10px; margin-bottom:10px;
+            border-radius:5px; border:1px solid #ccc;
+        }
+        button {
+            width:100%; padding:10px; background:#2a3d66;
+            color:white; border:none; border-radius:5px;
+            cursor:pointer;
+        }
+    </style>
+</head>
+
+<body>
+    <h2>Add Crime</h2>
+
+    <div class="box">
+        <input id="person_id" type="number" placeholder="Person ID">
+        <input id="crime_type" placeholder="Crime Type">
+        <input id="severity_level" type="number" min="1" max="5" placeholder="Severity (1–5)">
+        <input id="crime_date" type="date">
+        <textarea id="description" placeholder="Description"></textarea>
+
+        <button onclick="saveCrime()">Submit Crime</button>
+
+        <p id="msg"></p>
+    </div>
+
+<script>
+function saveCrime() {
+    fetch("/add-crime", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            person_id: document.getElementById("person_id").value,
+            crime_type: document.getElementById("crime_type").value,
+            severity_level: document.getElementById("severity_level").value,
+            crime_date: document.getElementById("crime_date").value,
+            description: document.getElementById("description").value,
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            document.getElementById("msg").innerText = "Crime added successfully!";
+        } else {
+            document.getElementById("msg").innerText = "Error adding crime.";
+        }
+    });
+}
+</script>
+
+</body>
+</html>
